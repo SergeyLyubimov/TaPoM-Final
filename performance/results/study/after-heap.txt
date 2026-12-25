@@ -1,0 +1,30 @@
+37740:
+ num     #instances         #bytes  class name (module)
+-------------------------------------------------------
+   1:        132755        9206536  [B (java.base@21.0.9)
+   2:        123403        2961672  java.lang.String (java.base@21.0.9)
+   3:         91982        2943424  java.util.concurrent.ConcurrentHashMap$Node (java.base@21.0.9)
+   4:         21864        2574120  java.lang.Class (java.base@21.0.9)
+   5:         27775        2444200  java.lang.reflect.Method (java.base@21.0.9)
+   6:         23022        1889968  [Ljava.lang.Object; (java.base@21.0.9)
+   7:         11617        1016048  [I (java.base@21.0.9)
+   8:           851         950768  [Ljava.util.concurrent.ConcurrentHashMap$Node; (java.base@21.0.9)
+   9:         22242         889680  java.util.LinkedHashMap$Entry (java.base@21.0.9)
+  10:         24254         846920  [Lorg.h2.value.Value;
+  11:          9597         800160  [Ljava.util.HashMap$Node; (java.base@21.0.9)
+  12:         47636         762176  java.lang.Object (java.base@21.0.9)
+  13:           390         715160  [C (java.base@21.0.9)
+  14:         16000         640000  org.h2.result.Sparse
+  15:          9829         629056  java.util.LinkedHashMap (java.base@21.0.9)
+  16:         17829         570528  java.util.HashMap$Node (java.base@21.0.9)
+  17:         20491         523656  [Ljava.lang.Class; (java.base@21.0.9)
+  18:          9130         438240  org.aspectj.weaver.reflect.ShadowMatchImpl
+  19:          8867         425616  java.lang.invoke.MemberName (java.base@21.0.9)
+  20:          7914         379872  org.springframework.util.ConcurrentReferenceHashMap$SoftEntryReference
+  21:          3248         349872  [Ljdk.internal.vm.FillerElement; (java.base@21.0.9)
+  22:         13416         321984  org.springframework.core.MethodClassKey
+  23:          9130         292160  org.aspectj.weaver.patterns.ExposedState
+  24:             1         262160  [Lorg.h2.mvstore.MVMap;
+  25:          6489         259560  java.lang.invoke.MethodType (java.base@21.0.9)
+  26:          8050         257600  org.h2.result.DefaultRow
+  27:          8000         256000  org.h2.result.SimpleRowValue

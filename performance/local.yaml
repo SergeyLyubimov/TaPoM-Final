@@ -1,0 +1,8 @@
+services:
+  prometheus:
+    volumes:
+      - ./prometheus-local.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    environment:
+      GF_RENDERING_SERVER_URL: ""
+      GF_RENDERING_CALLBACK_URL: ""

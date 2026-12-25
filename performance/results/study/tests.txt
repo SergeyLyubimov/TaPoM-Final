@@ -1,0 +1,27 @@
+ :: Spring Boot ::                (v3.3.4)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.833 s -- in com.example.reviewparser.ParserMetricsTests
+ :: Spring Boot ::                (v3.3.4)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.776 s -- in com.example.reviewparser.ReviewParserApplicationTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.148 s -- in com.example.reviewparser.ReviewPerformanceTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.example.reviewparser.WildberriesReviewSourceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-22T21:50:47+10:00
+SELECT
+    "PUBLIC"."REVIEWS"."ID",
+    "PUBLIC"."REVIEWS"."AUTHOR",
+    "PUBLIC"."REVIEWS"."COLLECTED_AT",
+    "PUBLIC"."REVIEWS"."RATING",
+    "PUBLIC"."REVIEWS"."REVIEW_DATE",
+    "PUBLIC"."REVIEWS"."SOURCE_TYPE",
+    "PUBLIC"."REVIEWS"."SOURCE_URL",
+    "PUBLIC"."REVIEWS"."TEXT"
+FROM "PUBLIC"."REVIEWS"
+    /* PUBLIC.IDX_SOURCE_RATING: SOURCE_TYPE = 'HTML'
+        AND RATING >= 4
+     */
+    /* scanCount: 101 */
+WHERE ("SOURCE_TYPE" = 'HTML')
+    AND ("RATING" >= 4)
+ORDER BY 4 DESC, 1
+FETCH FIRST 20 ROWS ONLY

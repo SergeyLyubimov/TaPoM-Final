@@ -1,6 +1,9 @@
 target/
-*.class
 .idea/
-*.iml
 .vscode/
-*.log
+*.iml
+__pycache__/
+*.pyc
+*.hprof
+*.jfr
+.venv/

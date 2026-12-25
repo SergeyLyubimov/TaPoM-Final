@@ -7,7 +7,5 @@ import java.util.List;
 public interface ReviewSource {
     boolean supports(String url);
 
-    String type();
-
     List<Review> parse(String url);
 }

@@ -1,0 +1,14 @@
+{
+  "activeThreads": 0,
+  "urlsProcessed": 80,
+  "reviewsBySource": {
+    "HTML": 8000
+  },
+  "urlsPendingInQueue": 0,
+  "tasksInFlight": 0,
+  "poolSize": 4,
+  "urlOutcomes": {
+    "http://127.0.0.1:18673/reviews.html": "HTML: 100 reviews"
+  },
+  "totalReviewsSaved": 8000
+}

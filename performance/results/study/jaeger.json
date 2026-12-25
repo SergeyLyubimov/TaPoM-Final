@@ -1,0 +1,380 @@
+{
+  "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+  "spans": [
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "550f724dbe1a3021",
+      "operationName": "GET /reviews.html",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "4f6a732021aa0c24"
+        }
+      ],
+      "startTime": 1797939914446842,
+      "duration": 460,
+      "tags": [
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "fixture"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "server"
+        }
+      ],
+      "logs": [],
+      "processID": "p1",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "14142f93a830a1bb",
+      "operationName": "parser.fetch",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "7fc132ea9d906159"
+        }
+      ],
+      "startTime": 1797939914244284,
+      "duration": 240197,
+      "tags": [
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "4f6a732021aa0c24",
+      "operationName": "http get",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "14142f93a830a1bb"
+        }
+      ],
+      "startTime": 1797939914278637,
+      "duration": 197807,
+      "tags": [
+        {
+          "key": "client.name",
+          "type": "string",
+          "value": "127.0.0.1"
+        },
+        {
+          "key": "exception",
+          "type": "string",
+          "value": "none"
+        },
+        {
+          "key": "http.url",
+          "type": "string",
+          "value": "http://127.0.0.1:18673/reviews.html"
+        },
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "method",
+          "type": "string",
+          "value": "GET"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "outcome",
+          "type": "string",
+          "value": "SUCCESS"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "client"
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "value": "200"
+        },
+        {
+          "key": "uri",
+          "type": "string",
+          "value": "none"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "7fc132ea9d906159",
+      "operationName": "parser.extract",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "18770e602b7d5b9b"
+        }
+      ],
+      "startTime": 1797939914244019,
+      "duration": 313991,
+      "tags": [
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "18770e602b7d5b9b",
+      "operationName": "parser.duration",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "6fd92903de4898bc"
+        }
+      ],
+      "startTime": 1797939914242526,
+      "duration": 344452,
+      "tags": [
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "outcome",
+          "type": "string",
+          "value": "success"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "2d2aa8249c52cfb2",
+      "operationName": "parser.store",
+      "references": [
+        {
+          "refType": "CHILD_OF",
+          "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+          "spanID": "18770e602b7d5b9b"
+        }
+      ],
+      "startTime": 1797939914558266,
+      "duration": 28242,
+      "tags": [
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "internal"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    },
+    {
+      "traceID": "f7df31bd4aa5c7dfc446f2cabf1e1a74",
+      "spanID": "6fd92903de4898bc",
+      "operationName": "http post /parse",
+      "references": [],
+      "startTime": 1797939914185564,
+      "duration": 51332,
+      "tags": [
+        {
+          "key": "exception",
+          "type": "string",
+          "value": "none"
+        },
+        {
+          "key": "http.url",
+          "type": "string",
+          "value": "/parse"
+        },
+        {
+          "key": "internal.span.format",
+          "type": "string",
+          "value": "otlp"
+        },
+        {
+          "key": "method",
+          "type": "string",
+          "value": "POST"
+        },
+        {
+          "key": "otel.scope.name",
+          "type": "string",
+          "value": "org.springframework.boot"
+        },
+        {
+          "key": "otel.scope.version",
+          "type": "string",
+          "value": "3.3.4"
+        },
+        {
+          "key": "outcome",
+          "type": "string",
+          "value": "SUCCESS"
+        },
+        {
+          "key": "span.kind",
+          "type": "string",
+          "value": "server"
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "value": "202"
+        },
+        {
+          "key": "uri",
+          "type": "string",
+          "value": "/parse"
+        }
+      ],
+      "logs": [],
+      "processID": "p2",
+      "warnings": null
+    }
+  ],
+  "processes": {
+    "p1": {
+      "serviceName": "review-fixture",
+      "tags": [
+        {
+          "key": "telemetry.sdk.language",
+          "type": "string",
+          "value": "python"
+        },
+        {
+          "key": "telemetry.sdk.name",
+          "type": "string",
+          "value": "opentelemetry"
+        },
+        {
+          "key": "telemetry.sdk.version",
+          "type": "string",
+          "value": "1.38.0"
+        }
+      ]
+    },
+    "p2": {
+      "serviceName": "review-parser",
+      "tags": [
+        {
+          "key": "telemetry.sdk.language",
+          "type": "string",
+          "value": "java"
+        },
+        {
+          "key": "telemetry.sdk.name",
+          "type": "string",
+          "value": "opentelemetry"
+        },
+        {
+          "key": "telemetry.sdk.version",
+          "type": "string",
+          "value": "1.37.0"
+        }
+      ]
+    }
+  },
+  "warnings": null
+}

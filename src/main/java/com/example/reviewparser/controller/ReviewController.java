@@ -41,6 +41,9 @@ public class ReviewController {
             @RequestParam(required = false) String source,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
+        if (page < 0 || size < 1 || size > 1000) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Expected page >= 0 and size from 1 to 1000"));
+        }
         return ResponseEntity.ok(queryService.query(sortBy, direction, minRating, source, page, size));
     }
 

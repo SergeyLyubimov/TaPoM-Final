@@ -4,6 +4,8 @@ import com.example.reviewparser.model.Review;
 import com.example.reviewparser.service.PageFetcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,18 +29,21 @@ public class WildberriesReviewSource implements ReviewSource {
     private static final Logger log = LoggerFactory.getLogger(WildberriesReviewSource.class);
     private static final Pattern NM_PATTERN = Pattern.compile("(\\d{5,})");
 
+    private static final Pattern CATALOG_PATTERN = Pattern.compile("catalog/(\\d{5,})");
     private static final int MAX_PROBE_SHARD = 120;
     private static final int PROBE_CHUNK = 16;
 
     private final Map<Long, Integer> volToShard = new ConcurrentHashMap<>();
 
     private final PageFetcher fetcher;
+    private final ObservationRegistry registry;
     private final ObjectMapper mapper = new ObjectMapper();
     private final int maxReviews;
 
-    public WildberriesReviewSource(PageFetcher fetcher,
+    public WildberriesReviewSource(PageFetcher fetcher, ObservationRegistry registry,
                                    @Value("${app.wb.max-reviews:100}") int maxReviews) {
         this.fetcher = fetcher;
+        this.registry = registry;
         this.maxReviews = maxReviews;
     }
 
@@ -47,11 +52,6 @@ public class WildberriesReviewSource implements ReviewSource {
         if (url == null) return false;
         String u = url.toLowerCase();
         return u.contains("wildberries.") || u.contains("wb.ru");
-    }
-
-    @Override
-    public String type() {
-        return "WILDBERRIES";
     }
 
     @Override
@@ -74,6 +74,7 @@ public class WildberriesReviewSource implements ReviewSource {
             return result;
         }
 
+        LocalDateTime collected = LocalDateTime.now();
         int taken = 0;
         for (JsonNode fb : feedbacks) {
             if (taken >= maxReviews) break;
@@ -90,7 +91,7 @@ public class WildberriesReviewSource implements ReviewSource {
 
             result.add(new Review(author,
                     reviewText.length() > 3990 ? reviewText.substring(0, 3990) : reviewText,
-                    rating, date, url, "WILDBERRIES", LocalDateTime.now()));
+                    rating, date, url, "WILDBERRIES", collected));
             taken++;
         }
         log.info("Wildberries: parsed {} real review(s) for nm={} (imt={})",
@@ -99,7 +100,7 @@ public class WildberriesReviewSource implements ReviewSource {
     }
 
     private Long extractNm(String url) {
-        Matcher catalog = Pattern.compile("catalog/(\\d{5,})").matcher(url);
+        Matcher catalog = CATALOG_PATTERN.matcher(url);
         if (catalog.find()) return Long.parseLong(catalog.group(1));
         Matcher m = NM_PATTERN.matcher(url);
         return m.find() ? Long.parseLong(m.group(1)) : null;
@@ -110,34 +111,39 @@ public class WildberriesReviewSource implements ReviewSource {
         long part = nm / 1_000;
         String path = String.format("/vol%d/part%d/%d/info/ru/card.json", vol, part, nm);
 
-        Integer discovered = discoverShard(vol, path);
-        if (discovered != null) {
-            volToShard.put(vol, discovered);
-            return fetchImt(String.format("https://basket-%02d.wbbasket.ru%s", discovered, path));
+        Integer cached = volToShard.get(vol);
+        if (cached != null) {
+            Long imt = fetchImt(String.format("https://basket-%02d.wbbasket.ru%s", cached, path));
+            if (imt != null) return imt;
+            volToShard.remove(vol, cached);
         }
-        return null;
-    }
-
-    private Integer discoverShard(long vol, String path) {
+        Observation parent = registry.getCurrentObservation();
         for (int from = 1; from <= MAX_PROBE_SHARD; from += PROBE_CHUNK) {
             int to = Math.min(from + PROBE_CHUNK - 1, MAX_PROBE_SHARD);
-            Integer hit = IntStream.rangeClosed(from, to)
+            Card hit = IntStream.rangeClosed(from, to)
                     .parallel()
-                    .filter(s -> !fetcher.fetchBody(
-                            String.format("https://basket-%02d.wbbasket.ru%s", s, path), false).isBlank())
+                    .filter(shard -> cached == null || shard != cached)
+                    .mapToObj(shard -> {
+                        try (Observation.Scope scope = parent == null ? null : parent.openScope()) {
+                            String url = String.format("https://basket-%02d.wbbasket.ru%s", shard, path);
+                            return new Card(shard, fetchImt(url));
+                        }
+                    })
+                    .filter(card -> card.imt() != null)
                     .findFirst()
-                    .orElse(-1);
-            if (hit != -1) {
-                log.info("WB: discovered basket shard {} for vol={}", hit, vol);
-                return hit;
+                    .orElse(null);
+            if (hit != null) {
+                volToShard.put(vol, hit.shard());
+                return hit.imt();
             }
         }
-        log.warn("WB: no basket shard found for vol={} (probed up to {})", vol, MAX_PROBE_SHARD);
         return null;
     }
 
+    private record Card(int shard, Long imt) {}
+
     private Long fetchImt(String cardUrl) {
-        String body = fetcher.fetchBody(cardUrl);
+        String body = fetcher.fetchBody(cardUrl, false);
         if (body.isBlank()) return null;
         try {
             JsonNode imt = mapper.readTree(body).path("imt_id");
@@ -149,7 +155,7 @@ public class WildberriesReviewSource implements ReviewSource {
     }
 
     private JsonNode fetchFeedbacks(long imtId) {
-        for (String host : new String[]{"feedbacks1", "feedbacks2"}) {
+        for (String host : new String[]{"feedbacks2", "feedbacks1"}) {
             String body = fetcher.fetchBody(
                     String.format("https://%s.wb.ru/feedbacks/v1/%d", host, imtId));
             if (body.isBlank()) continue;

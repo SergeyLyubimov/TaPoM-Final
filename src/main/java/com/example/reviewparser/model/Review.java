@@ -14,7 +14,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "reviews", indexes = {
         @Index(name = "idx_rating", columnList = "rating"),
-        @Index(name = "idx_source_type", columnList = "sourceType")
+        @Index(name = "idx_source_rating", columnList = "sourceType, rating DESC, id"),
+        @Index(name = "idx_review_date", columnList = "reviewDate, id")
 })
 public class Review {
 

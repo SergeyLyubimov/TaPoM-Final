@@ -2,13 +2,16 @@ package com.example.reviewparser.service;
 
 import com.example.reviewparser.model.Review;
 import com.example.reviewparser.repository.ReviewRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class ReviewQueryService {
@@ -19,55 +22,39 @@ public class ReviewQueryService {
         this.repository = repository;
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> query(String sortBy, String direction,
                                      Integer minRating, String source,
                                      int page, int size) {
-
-        List<Review> all = repository.findAll();
-
-        Comparator<Review> comparator = buildComparator(sortBy);
-        if ("desc".equalsIgnoreCase(direction)) {
-            comparator = comparator.reversed();
+        Specification<Review> filter = (root, query, cb) -> cb.conjunction();
+        if (minRating != null) {
+            filter = filter.and((root, query, cb) -> cb.ge(root.get("rating"), minRating));
+        }
+        if (source != null && !source.isBlank()) {
+            String type = source.toUpperCase(Locale.ROOT);
+            filter = filter.and((root, query, cb) -> cb.equal(root.get("sourceType"), type));
         }
 
-        List<Review> filteredSorted = all.parallelStream()
-                .filter(r -> minRating == null || (r.getRating() != null && r.getRating() >= minRating))
-                .filter(r -> source == null || source.isBlank()
-                        || source.equalsIgnoreCase(r.getSourceType()))
-                .sorted(comparator)
-                .collect(Collectors.toList());
-
-        int total = filteredSorted.size();
-        int from = Math.max(0, page * size);
-        int to = Math.min(total, from + size);
-        List<Review> content = from >= total ? List.of() : filteredSorted.subList(from, to);
+        String field = switch (sortBy.toLowerCase(Locale.ROOT)) {
+            case "rating", "author" -> sortBy.toLowerCase(Locale.ROOT);
+            case "date" -> "reviewDate";
+            case "source" -> "sourceType";
+            default -> "id";
+        };
+        Sort sort = Sort.by("desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC, field);
+        if (!field.equals("id")) {
+            sort = sort.and(Sort.by("id"));
+        }
+        Page<Review> result = repository.findAll(filter, PageRequest.of(page, size, sort));
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("totalElements", total);
+        response.put("totalElements", result.getTotalElements());
         response.put("page", page);
         response.put("size", size);
-        response.put("totalPages", (int) Math.ceil((double) total / size));
+        response.put("totalPages", result.getTotalPages());
         response.put("sortBy", sortBy);
         response.put("direction", direction);
-        response.put("content", content);
+        response.put("content", result.getContent());
         return response;
-    }
-
-    private Comparator<Review> buildComparator(String sortBy) {
-        if (sortBy == null) {
-            return Comparator.comparing(Review::getId, Comparator.nullsLast(Comparator.naturalOrder()));
-        }
-        switch (sortBy.toLowerCase()) {
-            case "rating":
-                return Comparator.comparing(Review::getRating, Comparator.nullsLast(Comparator.naturalOrder()));
-            case "date":
-                return Comparator.comparing(Review::getReviewDate, Comparator.nullsLast(Comparator.naturalOrder()));
-            case "author":
-                return Comparator.comparing(Review::getAuthor, Comparator.nullsLast(Comparator.naturalOrder()));
-            case "source":
-                return Comparator.comparing(Review::getSourceType, Comparator.nullsLast(Comparator.naturalOrder()));
-            default:
-                return Comparator.comparing(Review::getId, Comparator.nullsLast(Comparator.naturalOrder()));
-        }
     }
 }

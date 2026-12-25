@@ -1,0 +1,221 @@
+--- a/src/main/java/com/example/reviewparser/config/ParserMetrics.java
++++ b/src/main/java/com/example/reviewparser/config/ParserMetrics.java
+@@ -1,41 +1,37 @@
+ package com.example.reviewparser.config;
+ 
++import com.example.reviewparser.service.ReviewParsingService;
+ import io.micrometer.core.instrument.Counter;
+ import io.micrometer.core.instrument.MeterRegistry;
+-import io.micrometer.core.instrument.Timer;
++import org.springframework.context.event.EventListener;
+ import org.springframework.stereotype.Component;
+-
+-import java.util.concurrent.TimeUnit;
+-import java.util.concurrent.atomic.AtomicInteger;
+ 
+ @Component
+ public class ParserMetrics {
+ 
+     private final MeterRegistry registry;
+     private final Counter saved;
+-    private final Timer queueWait;
+ 
+-    public ParserMetrics(MeterRegistry registry) {
++    public ParserMetrics(MeterRegistry registry, ReviewParsingService service) {
+         this.registry = registry;
+         saved = registry.counter("parser.reviews.saved");
+-        queueWait = registry.timer("parser.queue.wait");
++        registry.gauge("parser.queue.size", service, ReviewParsingService::queueSize);
+         for (String outcome : new String[]{"success", "empty", "error"}) {
+             registry.counter("parser.tasks", "outcome", outcome);
+         }
+     }
+ 
+-    public void trackQueue(AtomicInteger pending) {
+-        registry.gauge("parser.queue.size", pending);
++    @EventListener
++    public void queueTime(ReviewParsingService.QueueWait wait) {
++        registry.timer("parser.queue.wait").record(wait.nanos(), java.util.concurrent.TimeUnit.NANOSECONDS);
+     }
+ 
+-    public void recordWait(long nanos) {
+-        queueWait.record(nanos, TimeUnit.NANOSECONDS);
+-    }
+-
+-    public void recordResult(String outcome, int count) {
+-        registry.counter("parser.tasks", "outcome", outcome).increment();
+-        if (count > 0) {
+-            saved.increment(count);
++    @EventListener
++    public void record(ReviewParsingService.Result result) {
++        registry.counter("parser.tasks", "outcome", result.outcome()).increment();
++        if (result.saved() > 0) {
++            saved.increment(result.saved());
+         }
+     }
+ }
++
+--- a/src/main/java/com/example/reviewparser/config/WebClientConfig.java
++++ b/src/main/java/com/example/reviewparser/config/WebClientConfig.java
+@@ -4,6 +4,7 @@
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
++import org.springframework.web.client.RestTemplate;
+ import org.springframework.web.reactive.function.client.WebClient;
+ import reactor.netty.http.client.HttpClient;
+ 
+@@ -31,4 +32,9 @@
+                 .codecs(c -> c.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
+                 .build();
+     }
++
++    @Bean
++    public RestTemplate restTemplate() {
++        return new RestTemplate();
++    }
+ }
+--- a/src/main/java/com/example/reviewparser/repository/ReviewRepository.java
++++ b/src/main/java/com/example/reviewparser/repository/ReviewRepository.java
+@@ -7,4 +7,5 @@
+ 
+ @Repository
+ public interface ReviewRepository extends JpaRepository<Review, Long>, JpaSpecificationExecutor<Review> {
++    long countBySourceType(String sourceType);
+ }
+--- a/src/main/java/com/example/reviewparser/service/ReviewParsingService.java
++++ b/src/main/java/com/example/reviewparser/service/ReviewParsingService.java
+@@ -1,6 +1,5 @@
+ package com.example.reviewparser.service;
+ 
+-import com.example.reviewparser.config.ParserMetrics;
+ import com.example.reviewparser.model.Review;
+ import com.example.reviewparser.source.ReviewSource;
+ import io.micrometer.observation.Observation;
+@@ -8,6 +7,7 @@
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.beans.factory.annotation.Qualifier;
++import org.springframework.context.ApplicationEventPublisher;
+ import org.springframework.stereotype.Service;
+ 
+ import java.util.HashMap;
+@@ -30,7 +30,7 @@
+     private final ReviewStorage storage;
+     private final List<ReviewSource> sources;
+     private final ObservationRegistry registry;
+-    private final ParserMetrics metrics;
++    private final ApplicationEventPublisher events;
+     private final Queue<Task> pendingUrls = new ConcurrentLinkedQueue<>();
+     private final AtomicInteger pending = new AtomicInteger();
+     private final AtomicLong totalSaved = new AtomicLong();
+@@ -40,17 +40,17 @@
+     private final Map<String, String> lastOutcome = new ConcurrentHashMap<>();
+ 
+     private record Task(String url, Observation parent, long submitted) {}
+-    private record Result(String outcome, int saved) {}
++    public record QueueWait(long nanos) {}
++    public record Result(String outcome, int saved) {}
+ 
+     public ReviewParsingService(@Qualifier("parsingExecutor") ThreadPoolExecutor parsingExecutor,
+                                 ReviewStorage storage, List<ReviewSource> sources,
+-                                ObservationRegistry registry, ParserMetrics metrics) {
++                                ObservationRegistry registry, ApplicationEventPublisher events) {
+         this.parsingExecutor = parsingExecutor;
+         this.storage = storage;
+         this.sources = sources;
+         this.registry = registry;
+-        this.metrics = metrics;
+-        metrics.trackQueue(pending);
++        this.events = events;
+     }
+ 
+     public int submit(List<String> urls) {
+@@ -89,9 +89,8 @@
+         Observation observation = Observation.createNotStarted("parser.duration", registry)
+                 .parentObservation(task.parent()).start();
+         try (Observation.Scope scope = observation.openScope()) {
+-            long wait = start - task.submitted();
+-            metrics.recordWait(wait);
+-            log.info("stage=queue durationMs={}", wait / 1_000_000);
++            events.publishEvent(new QueueWait(start - task.submitted()));
++            log.info("stage=queue durationMs={}", (start - task.submitted()) / 1_000_000);
+             Result result;
+             try {
+                 result = process(task.url());
+@@ -102,7 +101,7 @@
+                 result = new Result("error", 0);
+             }
+             observation.lowCardinalityKeyValue("outcome", result.outcome());
+-            metrics.recordResult(result.outcome(), result.saved());
++            events.publishEvent(result);
+             processedUrls.incrementAndGet();
+             log.info("stage=total outcome={} saved={} durationMs={}", result.outcome(), result.saved(),
+                     (System.nanoTime() - start) / 1_000_000);
+@@ -140,18 +139,18 @@
+     }
+ 
+     public Map<String, Object> stats() {
+-        Map<String, Object> status = new HashMap<>();
+-        status.put("totalReviewsSaved", totalSaved.get());
+-        status.put("urlsProcessed", processedUrls.get());
+-        status.put("urlsPendingInQueue", queueSize());
+-        status.put("tasksInFlight", inFlight.get());
+-        status.put("poolSize", parsingExecutor.getPoolSize());
+-        status.put("activeThreads", parsingExecutor.getActiveCount());
++        Map<String, Object> s = new HashMap<>();
++        s.put("totalReviewsSaved", totalSaved.get());
++        s.put("urlsProcessed", processedUrls.get());
++        s.put("urlsPendingInQueue", queueSize());
++        s.put("tasksInFlight", inFlight.get());
++        s.put("poolSize", parsingExecutor.getPoolSize());
++        s.put("activeThreads", parsingExecutor.getActiveCount());
+         Map<String, Long> bySource = new HashMap<>();
+         countsBySource.forEach((k, v) -> bySource.put(k, v.get()));
+-        status.put("reviewsBySource", bySource);
+-        status.put("urlOutcomes", new HashMap<>(lastOutcome));
+-        return status;
++        s.put("reviewsBySource", bySource);
++        s.put("urlOutcomes", new HashMap<>(lastOutcome));
++        return s;
+     }
+ 
+     public int queueSize() {
+--- a/src/main/java/com/example/reviewparser/source/GenericHtmlReviewSource.java
++++ b/src/main/java/com/example/reviewparser/source/GenericHtmlReviewSource.java
+@@ -33,6 +33,11 @@
+     @Override
+     public boolean supports(String url) {
+         return url != null && url.startsWith("http");
++    }
++
++    @Override
++    public String type() {
++        return "HTML";
+     }
+ 
+     @Override
+--- a/src/main/java/com/example/reviewparser/source/ReviewSource.java
++++ b/src/main/java/com/example/reviewparser/source/ReviewSource.java
+@@ -7,5 +7,7 @@
+ public interface ReviewSource {
+     boolean supports(String url);
+ 
++    String type();
++
+     List<Review> parse(String url);
+ }
+--- a/src/main/java/com/example/reviewparser/source/WildberriesReviewSource.java
++++ b/src/main/java/com/example/reviewparser/source/WildberriesReviewSource.java
+@@ -52,6 +52,11 @@
+         if (url == null) return false;
+         String u = url.toLowerCase();
+         return u.contains("wildberries.") || u.contains("wb.ru");
++    }
++
++    @Override
++    public String type() {
++        return "WILDBERRIES";
+     }
+ 
+     @Override

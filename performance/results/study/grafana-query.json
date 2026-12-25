@@ -1,0 +1,1 @@
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"parser_reviews_saved_total","instance":"host.docker.internal:18674","job":"review-parser"},"value":[1797940124.337,"8000"]}]}}

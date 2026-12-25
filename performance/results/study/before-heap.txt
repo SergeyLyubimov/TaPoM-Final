@@ -1,0 +1,24 @@
+38940:
+ num     #instances         #bytes  class name (module)
+-------------------------------------------------------
+   1:         98845        6666448  [B (java.base@21.0.9)
+   2:         72043        3457024  [Lorg.h2.value.Value;
+   3:         95525        2292600  java.lang.String (java.base@21.0.9)
+   4:         19165        2254504  java.lang.Class (java.base@21.0.9)
+   5:         66502        2128064  java.util.concurrent.ConcurrentHashMap$Node (java.base@21.0.9)
+   6:         15756        1836336  [Ljava.lang.Object; (java.base@21.0.9)
+   7:         12483        1098504  java.lang.reflect.Method (java.base@21.0.9)
+   8:          8126         707256  [I (java.base@21.0.9)
+   9:           513         694128  [Ljava.util.concurrent.ConcurrentHashMap$Node; (java.base@21.0.9)
+  10:         40917         654672  java.lang.Object (java.base@21.0.9)
+  11:         16000         512000  org.h2.result.SimpleRowValue
+  12:          5430         434896  [Ljava.util.HashMap$Node; (java.base@21.0.9)
+  13:         13075         418400  java.util.HashMap$Node (java.base@21.0.9)
+  14:         10399         415960  java.util.LinkedHashMap$Entry (java.base@21.0.9)
+  15:           351         410848  [C (java.base@21.0.9)
+  16:          5697         364608  java.util.LinkedHashMap (java.base@21.0.9)
+  17:          6340         304320  java.lang.invoke.MemberName (java.base@21.0.9)
+  18:           752         266344  [Ljdk.internal.vm.FillerElement; (java.base@21.0.9)
+  19:             1         262160  [Lorg.h2.mvstore.MVMap;
+  20:          8017         256544  org.h2.result.DefaultRow
+  21:          9224         242080  [Ljava.lang.Class; (java.base@21.0.9)
